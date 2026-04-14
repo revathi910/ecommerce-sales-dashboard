@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShopMetrics — Sales Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #17171a;
+    --surface2: #1f1f24;
+    --border: rgba(255,255,255,0.07);
+    --accent: #6c63ff;
+    --accent2: #00e5a0;
+    --accent3: #ff6b6b;
+    --accent4: #ffc542;
+    --text: #f0f0f5;
+    --muted: #7a7a90;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+
+  /* Layout */
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 2rem 1.25rem; display: flex; flex-direction: column; gap: 2rem; }
+  .main { flex: 1; overflow: auto; padding: 2rem; }
+
+  /* Sidebar */
+  .logo { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; transition: all 0.15s; text-decoration: none; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(108,99,255,0.15); color: var(--accent); }
+  .nav-icon { width: 16px; height: 16px; opacity: 0.8; }
+  .nav-section { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; padding: 0 12px; margin-top: 8px; }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+  .header-left h1 { font-family: var(--font-head); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .header-left p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .badge { background: rgba(108,99,255,0.15); color: var(--accent); font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(108,99,255,0.3); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+
+  /* Metric cards */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 1.75rem; }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; position: relative; overflow: hidden; transition: border-color 0.2s; }
+  .metric-card:hover { border-color: rgba(255,255,255,0.14); }
+  .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; border-radius: 14px 14px 0 0; }
+  .metric-card.c1::before { background: var(--accent); }
+  .metric-card.c2::before { background: var(--accent2); }
+  .metric-card.c3::before { background: var(--accent4); }
+  .metric-card.c4::before { background: var(--accent3); }
+  .metric-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; font-size: 16px; }
+  .metric-card.c1 .metric-icon { background: rgba(108,99,255,0.15); }
+  .metric-card.c2 .metric-icon { background: rgba(0,229,160,0.12); }
+  .metric-card.c3 .metric-icon { background: rgba(255,197,66,0.12); }
+  .metric-card.c4 .metric-icon { background: rgba(255,107,107,0.12); }
+  .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .metric-value { font-family: var(--font-head); font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .metric-delta { font-size: 12px; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+  .delta-up { color: var(--accent2); }
+  .delta-down { color: var(--accent3); }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 1.75rem; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .chart-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+
+  /* Bottom row */
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { color: var(--muted); font-weight: 400; text-align: left; padding: 0 8px 10px 0; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .pill-green { background: rgba(0,229,160,0.12); color: #00e5a0; }
+  .pill-amber { background: rgba(255,197,66,0.12); color: #ffc542; }
+  .pill-blue  { background: rgba(108,99,255,0.15); color: #9d97ff; }
+  .pill-red   { background: rgba(255,107,107,0.12); color: #ff6b6b; }
+
+  /* Progress bars (categories) */
+  .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cat-name { font-size: 12px; color: var(--muted); width: 90px; flex-shrink: 0; }
+  .cat-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .cat-fill { height: 100%; border-radius: 4px; }
+  .cat-pct { font-size: 12px; color: var(--text); width: 36px; text-align: right; }
+
+  /* Mini sparkline area */
+  .spark-row { display: flex; gap: 10px; margin-bottom: 1.75rem; }
+  .spark-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; }
+  .spark-info { flex: 1; }
+  .spark-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .spark-val { font-size: 18px; font-weight: 600; }
+  .spark-canvas-wrap { width: 90px; height: 36px; flex-shrink: 0; }
+
+  @keyframes fadeUp { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+  .metric-card, .chart-card, .spark-card { animation: fadeUp 0.4s ease both; }
+  .metric-card:nth-child(1){ animation-delay: 0.05s; }
+  .metric-card:nth-child(2){ animation-delay: 0.1s; }
+  .metric-card:nth-child(3){ animation-delay: 0.15s; }
+  .metric-card:nth-child(4){ animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">Shop<span>Metrics</span></div>
+    <nav class="nav">
+      <div class="nav-section">Main</div>
+      <a class="nav-item active" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Orders
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        Products
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Customers
+      </a>
+      <div class="nav-section" style="margin-top:16px;">Analytics</div>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Reports
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Marketing
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <h1>Sales Dashboard</h1>
+        <p>April 2026 — Live overview</p>
+      </div>
+      <div class="header-right">
+        <div class="badge">● Live</div>
+        <div class="avatar">AK</div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric-card c1">
+        <div class="metric-icon">💰</div>
+        <div class="metric-label">Total Revenue</div>
+        <div class="metric-value">$284,920</div>
+        <div class="metric-delta delta-up">↑ 14.3% vs last month</div>
+      </div>
+      <div class="metric-card c2">
+        <div class="metric-icon">📦</div>
+        <div class="metric-label">Total Orders</div>
+        <div class="metric-value">3,847</div>
+        <div class="metric-delta delta-up">↑ 8.1% vs last month</div>
+      </div>
+      <div class="metric-card c3">
+        <div class="metric-icon">🛒</div>
+        <div class="metric-label">Conversion Rate</div>
+        <div class="metric-value">3.62%</div>
+        <div class="metric-delta delta-down">↓ 0.4% vs last month</div>
+      </div>
+      <div class="metric-card c4">
+        <div class="metric-icon">↩️</div>
+        <div class="metric-label">Return Rate</div>
+        <div class="metric-value">2.1%</div>
+        <div class="metric-delta delta-up">↑ Improved by 0.3%</div>
+      </div>
+    </div>
+
+    <!-- Spark row -->
+    <div class="spark-row">
+      <div class="spark-card">
+        <div class="spark-info">
+          <div class="spark-label">Avg. Order Value</div>
+          <div class="spark-val">$74.07</div>
+        </div>
+        <div class="spark-canvas-wrap"><canvas id="sp1" role="img" aria-label="Sparkline for average order value"></canvas></div>
+      </div>
+      <div class="spark-card">
+        <div class="spark-info">
+          <div class="spark-label">New Customers</div>
+          <div class="spark-val">1,243</div>
+        </div>
+        <div class="spark-canvas-wrap"><canvas id="sp2" role="img" aria-label="Sparkline for new customers"></canvas></div>
+      </div>
+      <div class="spark-card">
+        <div class="spark-info">
+          <div class="spark-label">Repeat Buyers</div>
+          <div class="spark-val">62.4%</div>
+        </div>
+        <div class="spark-canvas-wrap"><canvas id="sp3" role="img" aria-label="Sparkline for repeat buyers"></canvas></div>
+      </div>
+      <div class="spark-card">
+        <div class="spark-info">
+          <div class="spark-label">Abandoned Carts</div>
+          <div class="spark-val">$41,200</div>
+        </div>
+        <div class="spark-canvas-wrap"><canvas id="sp4" role="img" aria-label="Sparkline for abandoned carts"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Monthly Revenue</div>
+        <div class="chart-sub">Revenue vs Target — 2025/2026</div>
+        <div style="position:relative;height:230px;"><canvas id="revenueChart" role="img" aria-label="Bar chart showing monthly revenue vs target from Jan to Apr 2026"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Orders by Status</div>
+        <div class="chart-sub">Current month breakdown</div>
+        <div style="position:relative;height:180px;margin-bottom:10px;"><canvas id="donutChart" role="img" aria-label="Donut chart showing order status distribution"></canvas></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);">
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#6c63ff;display:inline-block;"></span>Delivered 58%</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#00e5a0;display:inline-block;"></span>Shipped 22%</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#ffc542;display:inline-block;"></span>Pending 14%</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#ff6b6b;display:inline-block;"></span>Returned 6%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row -->
+    <div class="bottom-row">
+      <!-- Recent Orders -->
+      <div class="chart-card">
+        <div class="chart-title">Recent Orders</div>
+        <div class="chart-sub">Latest transactions</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>#10482</td><td>Priya Sharma</td><td>$142.00</td><td><span class="pill pill-green">Delivered</span></td></tr>
+            <tr><td>#10481</td><td>Arjun Reddy</td><td>$89.50</td><td><span class="pill pill-blue">Shipped</span></td></tr>
+            <tr><td>#10480</td><td>Meena Iyer</td><td>$230.00</td><td><span class="pill pill-green">Delivered</span></td></tr>
+            <tr><td>#10479</td><td>Karthik Rao</td><td>$58.00</td><td><span class="pill pill-amber">Pending</span></td></tr>
+            <tr><td>#10478</td><td>Divya Nair</td><td>$175.00</td><td><span class="pill pill-red">Returned</span></td></tr>
+            <tr><td>#10477</td><td>Suresh Kumar</td><td>$312.00</td><td><span class="pill pill-green">Delivered</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Top Categories -->
+      <div class="chart-card">
+        <div class="chart-title">Top Categories</div>
+        <div class="chart-sub">Revenue share by category</div>
+        <div style="margin-bottom:8px;">
+          <div class="cat-row"><div class="cat-name">Electronics</div><div class="cat-track"><div class="cat-fill" style="width:78%;background:#6c63ff;"></div></div><div class="cat-pct">78%</div></div>
+          <div class="cat-row"><div class="cat-name">Fashion</div><div class="cat-track"><div class="cat-fill" style="width:61%;background:#00e5a0;"></div></div><div class="cat-pct">61%</div></div>
+          <div class="cat-row"><div class="cat-name">Home & Living</div><div class="cat-track"><div class="cat-fill" style="width:49%;background:#ffc542;"></div></div><div class="cat-pct">49%</div></div>
+          <div class="cat-row"><div class="cat-name">Beauty</div><div class="cat-track"><div class="cat-fill" style="width:35%;background:#ff6b6b;"></div></div><div class="cat-pct">35%</div></div>
+          <div class="cat-row"><div class="cat-name">Sports</div><div class="cat-track"><div class="cat-fill" style="width:27%;background:#9d97ff;"></div></div><div class="cat-pct">27%</div></div>
+          <div class="cat-row"><div class="cat-name">Books</div><div class="cat-track"><div class="cat-fill" style="width:14%;background:#7a7a90;"></div></div><div class="cat-pct">14%</div></div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px;">
+          <div class="chart-sub" style="margin-bottom:12px;">Top Products</div>
+          <table>
+            <thead><tr><th>Product</th><th>Sales</th><th>Revenue</th></tr></thead>
+            <tbody>
+              <tr><td>Wireless Earbuds</td><td>412</td><td>$24,720</td></tr>
+              <tr><td>Smartwatch Pro</td><td>278</td><td>$41,700</td></tr>
+              <tr><td>Running Shoes</td><td>195</td><td>$17,550</td></tr>
+              <tr><td>Yoga Mat Set</td><td>163</td><td>$8,150</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// Revenue bar chart
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'],
+    datasets: [
+      {
+        label: 'Revenue',
+        data: [198000,215000,242000,268000,310000,224000,249000,261000,284920],
+        backgroundColor: 'rgba(108,99,255,0.8)',
+        borderRadius: 6,
+        borderSkipped: false
+      },
+      {
+        label: 'Target',
+        data: [210000,220000,245000,260000,300000,230000,250000,260000,280000],
+        type: 'line',
+        borderColor: '#00e5a0',
+        borderDash: [5,4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+        tension: 0.3
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toLocaleString() } }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7a7a90', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7a7a90', font: { size: 11 }, callback: v => '$' + (v/1000).toFixed(0) + 'k' } }
+    }
+  }
+});
+
+// Donut chart
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Delivered','Shipped','Pending','Returned'],
+    datasets: [{
+      data: [58,22,14,6],
+      backgroundColor: ['#6c63ff','#00e5a0','#ffc542','#ff6b6b'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { display: false } }
+  }
+});
+
+// Sparklines
+function spark(id, data, color) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: {
+      labels: data.map((_,i) => i),
+      datasets: [{ data, borderColor: color, borderWidth: 2, pointRadius: 0, fill: true,
+        backgroundColor: color.replace(')',', 0.12)').replace('rgb','rgba'), tension: 0.4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+      animation: false
+    }
+  });
+}
+spark('sp1', [68,72,70,75,74,71,76,74,74], '#6c63ff');
+spark('sp2', [980,1050,1100,1020,1180,1210,1190,1230,1243], '#00e5a0');
+spark('sp3', [58,60,59,61,62,61,63,62,62], '#ffc542');
+spark('sp4', [38000,42000,39000,44000,40000,43000,41000,42500,41200], '#ff6b6b');
+</script>
+</body>
+</html>

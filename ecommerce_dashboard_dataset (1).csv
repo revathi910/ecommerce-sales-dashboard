@@ -1,0 +1,70 @@
+
+=== METRIC CARDS ===
+Metric,Value,Change,Direction
+Total Revenue,$284920,14.3%,Up
+Total Orders,3847,8.1%,Up
+Conversion Rate,3.62%,-0.4%,Down
+Return Rate,2.1%,0.3%,Improved
+
+=== SPARKLINE CARDS ===
+Metric,Value
+Average Order Value,$74.07
+New Customers,1243
+Repeat Buyers,62.4%
+Abandoned Carts,$41200
+
+=== MONTHLY REVENUE vs TARGET ===
+Month,Revenue ($),Target ($)
+Aug 2025,198000,210000
+Sep 2025,215000,220000
+Oct 2025,242000,245000
+Nov 2025,268000,260000
+Dec 2025,310000,300000
+Jan 2026,224000,230000
+Feb 2026,249000,250000
+Mar 2026,261000,260000
+Apr 2026,284920,280000
+
+=== ORDER STATUS (Donut Chart) ===
+Status,Percentage
+Delivered,58%
+Shipped,22%
+Pending,14%
+Returned,6%
+
+=== RECENT ORDERS ===
+Order ID,Customer,Amount ($),Status
+#10482,Priya Sharma,142.00,Delivered
+#10481,Arjun Reddy,89.50,Shipped
+#10480,Meena Iyer,230.00,Delivered
+#10479,Karthik Rao,58.00,Pending
+#10478,Divya Nair,175.00,Returned
+#10477,Suresh Kumar,312.00,Delivered
+
+=== TOP CATEGORIES ===
+Category,Revenue Share (%)
+Electronics,78
+Fashion,61
+Home & Living,49
+Beauty,35
+Sports,27
+Books,14
+
+=== TOP PRODUCTS ===
+Product,Units Sold,Revenue ($)
+Wireless Earbuds,412,24720
+Smartwatch Pro,278,41700
+Running Shoes,195,17550
+Yoga Mat Set,163,8150
+
+=== SPARKLINE DATA ===
+Month,Avg Order Value ($),New Customers,Repeat Buyers (%),Abandoned Carts ($)
+1,68,980,58,38000
+2,72,1050,60,42000
+3,70,1100,59,39000
+4,75,1020,61,44000
+5,74,1180,62,40000
+6,71,1210,61,43000
+7,76,1190,63,41000
+8,74,1230,62,42500
+9,74,1243,62,41200
